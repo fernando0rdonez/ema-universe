@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>El universo de Ema</title>
-<meta name="claude:search" content="An interactive 3D universe for children, in Spanish. The child pinches or taps to travel from the planets to the stars, the Milky Way, other galaxies and the cosmic web, and a warm voice says the name of everything touched. It uses real NASA, ESA and ESO photos, a light-bending black hole, spoken missions, a size line-up and a discovery album. Works by touch or with a TV remote. Similar to a pocket planetarium or space simulator.">
+<meta name="claude:search" content="An interactive 3D universe for children, in Spanish. The child pinches or taps to travel from the planets to the stars, the Milky Way, other galaxies and the cosmic web, and a warm voice says the name of everything touched. It uses real NASA, ESA and ESO photos, a light-bending black hole, spoken riddles and expeditions with badges, a size quiz, a discovery album, and landings at the Apollo 11 site and on Mars. Works by touch or with a TV remote. Similar to a pocket planetarium or space simulator.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,6 +41,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 <symbol id="i-album" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="2"/><path d="M4 17l5-4 3.500 2.500L16 11l4.500 5"/></symbol>
 <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.500h6M10 20.500h4M8.800 14.500a6 6 0 1 1 6.400 0c-.5.4-.7.900-.7 1.500h-5c0-.6-.2-1.100-.7-1.500z"/></symbol>
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-land" viewBox="0 0 24 24"><path d="M12 3v11M7 9.500l5 5 5-5M4 20h16"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/></symbol>
 </defs></svg>
 
@@ -91,19 +92,19 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 <style>
 #foot{position:fixed;left:0;right:0;bottom:0;padding:0 calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl));display:flex;flex-direction:column;gap:10px;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.6) 70%)}
 #foot>*{pointer-events:auto}
-#card{display:grid;gap:12px;max-width:560px}
+#card{display:grid;gap:12px;max-width:560px;pointer-events:none}#card .pill{pointer-events:auto}
 #card h2{font-size:clamp(28px,8.400vw,44px);font-weight:800;line-height:1.04;text-shadow:0 2px 14px #000;text-wrap:balance}
 #card small{display:block;font-size:15px;color:#d6cdbf;margin-top:3px;text-shadow:0 1px 6px #000}
 #fact{font-size:19px;line-height:1.38;text-shadow:0 1px 8px #000,0 0 3px #000}
 .pair{display:flex;gap:10px}
 .pill{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:0 20px;border-radius:99px;font-size:18px;background:var(--glass);border:1px solid var(--line)}
 .pill.main{background:var(--moon);color:var(--ink);border-color:transparent}
-.pair .pill{flex:1}
+.pair .pill{flex:1}.pill.go{background:var(--rose);color:var(--ink);border-color:transparent}.three .pair{flex-wrap:wrap}.three .pill.go{order:-1;flex:1 0 100%}
 #bar{display:flex;gap:9px}
 #bar button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:18px;background:var(--glass);border:1px solid var(--line);font-size:15px;padding:0 6px}
 #bar button{position:relative}#bar b{position:absolute;right:8px;top:-9px;font-size:13px;font-weight:800;background:var(--moon);color:var(--ink);border-radius:99px;padding:3px 8px}
 #legend{display:none;gap:22px;font-size:17px;color:#e8e0d2;text-shadow:0 1px 6px #000}
-.keys #legend{display:flex}
+.keys:not(.onmission) #legend{display:flex}
 #legend b{display:inline-block;min-width:34px;text-align:center;background:var(--moon);color:var(--ink);border-radius:8px;padding:1px 8px;margin-right:7px;font-weight:800}
 #toast{position:fixed;left:50%;top:calc(82px + var(--st));transform:translateX(-50%);background:var(--rose);color:var(--ink);font-weight:600;padding:11px 20px;border-radius:99px;white-space:nowrap;animation:drop .35s ease-out}
 @keyframes drop{from{opacity:0;transform:translate(-50%,-14px)}}
@@ -123,6 +124,7 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
     <p id="fact" hidden></p>
     <div class="pair">
       <button class="pill main" id="sayName"><svg class="i"><use href="#i-sound"/></svg>Escuchar</button>
+      <button class="pill go" id="land" hidden><svg class="i"><use href="#i-land"/></svg>Aterrizar</button>
       <button class="pill" id="sayFact"><svg class="i"><use href="#i-ask"/></svg>¿Qué es?</button>
     </div>
   </section>
@@ -155,14 +157,38 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 .sheet h3{font-size:18px;font-weight:600;margin:22px 0 10px;color:#d6cdbf}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px}
 .pic{display:block;text-align:center;font-size:13px;line-height:1.25}
-.pic i{display:block;aspect-ratio:1;border-radius:20px;background:#000 url(tex/thumbs.webp);background-size:800% 500%;margin-bottom:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.pic i{display:block;aspect-ratio:1;border-radius:20px;background:#000 url(tex/album.webp);background-size:800% 900%;margin-bottom:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .pic.off i{background:#1b1920;display:grid;place-items:center;font:800 34px/1 Lexend,sans-serif;font-style:normal;color:#544e5c}
 .pic.off i::after{content:"?"}
 .pic.off{color:#8d8595}
 .more{margin:30px auto 0;display:block;color:#d6cdbf;text-decoration:underline;min-height:44px}
 #credits dl{margin:14px 0;font-size:16px}#credits dt{font-weight:600;margin-top:12px}#credits dd{margin:0;color:#cfc6b8;overflow-wrap:anywhere}
 @media (min-width:1100px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pic{font-size:17px}}
+#hub .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.play{display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:flex-end;text-align:left;min-height:138px;border-radius:26px;padding:16px;font-size:clamp(17px,5.100vw,21px);font-weight:800;line-height:1.15;background:var(--moon);color:var(--ink)}
+.play+.play{background:var(--rose)}.play svg{width:40px;height:40px;margin-bottom:auto}
+#trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.trip{display:flex;align-items:center;gap:14px;text-align:left;border-radius:24px;padding:10px 16px 10px 10px;background:#1b1920;font-size:18px}
+.trip i,.medal i,.pick i{display:block;flex:none;width:74px;aspect-ratio:1;border-radius:18px;background:#000 url(tex/album.webp);background-size:800% 900%}
+.trip span{flex:1}.trip small{display:block;font-weight:400;font-size:14px;color:#cfc6b8;margin-top:4px}.trip svg{color:#3b3643;stroke:none;width:34px;height:34px}.trip.won svg{color:#ffd68a}
+.medals{display:flex;flex-wrap:wrap;gap:14px}.medal{width:104px;text-align:center;font-size:13px;line-height:1.25}.medal i{width:84px;margin:0 auto 7px;border-radius:50%;box-shadow:0 0 0 5px #ffd68a}
+.points{display:flex;align-items:center;gap:5px;font-weight:800;font-size:22px;color:#ffd68a}.points svg{stroke:none}
+#quiz{display:flex;flex-direction:column}#quiz h2{font-size:clamp(28px,7.500vw,52px);line-height:1.05}
+#quizBody{flex:1;display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,60px);max-width:1080px;width:100%;margin:0 auto}
+.pick{flex:1 1 0;max-width:min(400px,52vh);font-size:clamp(17px,4.600vw,30px);font-weight:800;line-height:1.15;align-self:center;padding:12px;border-radius:34px;background:#1b1920;border:4px solid transparent}
+.pick i{width:100%;border-radius:24px;margin-bottom:14px}.pick.yes{border-color:#ffd68a;background:#3a3020}.pick.no{opacity:.4}
+@media (orientation:landscape) and (max-width:760px){#bar button{min-width:0;padding:0 12px}#bar button svg,#card .pill svg{display:none}}
+@media (min-width:1100px){.play{min-height:170px;font-size:28px}.trip{font-size:22px}.trip small{font-size:17px}.medal{width:150px;font-size:17px}.medal i{width:110px}}
 </style>
+<section id="hub" class="sheet hud" hidden>
+  <header><h2>Misiones</h2><span class="points"><svg class="i"><use href="#i-star"/></svg><b id="hubScore">0</b></span><button class="round" id="hubClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <section><div class="row"><button class="play" id="playRiddles"><svg class="i"><use href="#i-ask"/></svg>Adivinanzas</button><button class="play" id="playQuiz"><svg class="i"><use href="#i-size"/></svg>¿Cuál es más grande?</button></div>
+  <h3>Expediciones con insignia</h3><div id="trips"></div></section>
+</section>
+<section id="quiz" class="sheet hud" hidden>
+  <header><h2>¿Cuál es más grande?</h2><span class="points"><svg class="i"><use href="#i-star"/></svg><b id="streak">0</b></span><button class="round" id="quizClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <div id="quizBody"></div>
+</section>
 <section id="compare" class="hud" hidden>
   <div id="cmpHead"><h2 id="cmpName"></h2><p id="cmpText"></p></div>
   <button class="round" id="cmpClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button>
@@ -193,12 +219,13 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 <div id="burst"></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/data.js?v=2"></script>
-<script src="js/voice.js?v=2"></script>
-<script src="js/audio.js?v=2"></script>
-<script src="js/objects.js?v=2"></script>
-<script src="js/levels.js?v=2"></script>
-<script src="js/compare.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/voice.js?v=3"></script>
+<script src="js/audio.js?v=3"></script>
+<script src="js/objects.js?v=3"></script>
+<script src="js/levels.js?v=3"></script>
+<script src="js/surface.js?v=3"></script>
+<script src="js/compare.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Voice clips, sound effects and a quiet background pad. Everything starts after the first tap.
 const Sound = {
-  ctx: null, muted: false, clips: new Map(), token: 0, current: null,
+  ctx: null, muted: false, clips: new Map(), token: 0, current: null, busy: false,
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -16,11 +16,12 @@ const Sound = {
     c.resume();
   },
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 1; if (m) { this.hush(); } },
-  // All clips travel in one file, so each name sounds the moment it is touched.
-  pack() { if (!this.file) { this.file = fetch('voice/all.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); this.file.catch(() => { this.file = null; }); } return this.file; },
+  // Clips travel in two packs, so each name sounds the moment it is touched.
+  packs: [],
+  pack(n) { if (!this.packs[n]) { this.packs[n] = fetch(PACKS[n]).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); this.packs[n].catch(() => { this.packs[n] = null; }); } return this.packs[n]; },
   clip(id) {
     if (!this.clips.has(id)) {
-      const p = this.pack().then(all => { const c = CLIPS[id]; if (!c) throw new Error(`no clip ${id}`); return all.slice(c[0], c[0] + c[1]); }).then(b => new Promise((ok, bad) => { const q = this.ctx.decodeAudioData(b, ok, bad); if (q && q.catch) q.catch(bad); }));
+      const c = CLIPS[id], p = (c ? this.pack(c[0]) : Promise.reject(new Error(`no clip ${id}`))).then(all => all.slice(c[1], c[1] + c[2])).then(b => new Promise((ok, bad) => { const q = this.ctx.decodeAudioData(b, ok, bad); if (q && q.catch) q.catch(bad); }));
       this.clips.set(id, p); p.catch(() => this.clips.delete(id));
     }
     return this.clips.get(id);
@@ -30,12 +31,12 @@ const Sound = {
     if (id.endsWith('_fact')) return OBJECTS[id.slice(0, -5)].fact;
     return LINES[id] || '';
   },
-  hush() { this.token++; if (this.current) { try { this.current.stop(); } catch (e) { /* already stopped */ } this.current = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (this.pad) this.duck(false); },
+  hush() { this.token++; this.busy = false; if (this.current) { try { this.current.stop(); } catch (e) { /* already stopped */ } this.current = null; } if (window.speechSynthesis) speechSynthesis.cancel(); if (this.pad) this.duck(false); },
   duck(on) { const g = this.pad.gain, n = this.ctx.currentTime; g.cancelScheduledValues(n); g.setTargetAtTime(on ? .018 : .05, n, .4); },
   // Say one or more clips in order. A new call interrupts the previous one.
   async say(...ids) {
     this.hush(); if (!this.ctx || this.muted) return; const mine = this.token; if (this.ctx.state === 'suspended') this.ctx.resume();
-    this.duck(true); ids.forEach(id => this.clip(id).catch(() => {}));
+    this.busy = true; this.duck(true); ids.forEach(id => this.clip(id).catch(() => {}));
     for (const id of ids) {
       let buf = null; try { buf = await this.clip(id); } catch (e) { buf = null; }
       if (mine !== this.token) return;
@@ -44,7 +45,7 @@ const Sound = {
       if (mine !== this.token) return;
       await new Promise(r => setTimeout(r, 120));
     }
-    if (mine === this.token) { this.current = null; this.duck(false); }
+    if (mine === this.token) { this.busy = false; this.current = null; this.duck(false); }
   },
   device(text) { return new Promise(done => { if (!window.speechSynthesis || !text) return done(); const u = new SpeechSynthesisUtterance(text); u.lang = 'es-MX'; u.rate = .95; u.onend = u.onerror = done; setTimeout(done, 9000); speechSynthesis.speak(u); }); },
   tone(f, at, len, gain = .3, type = 'sine') { if (!this.ctx || this.muted) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(gain, n + .012); g.gain.exponentialRampToValueAtTime(.0008, n + len); o.connect(g); g.connect(this.fx); o.start(n); o.stop(n + len + .05); },
@@ -58,4 +59,4 @@ const Sound = {
   },
 };
 document.addEventListener('visibilitychange', () => { if (!Sound.ctx) return; if (document.hidden) { Sound.hush(); Sound.ctx.suspend(); } else Sound.ctx.resume(); });
-Sound.pack().catch(() => {});
+Sound.pack(0).then(() => Sound.pack(1)).catch(() => {});

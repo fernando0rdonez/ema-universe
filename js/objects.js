@@ -83,7 +83,7 @@ void main(){
   float sh=1.;
   if(ringOn>.5){ float d=dot(L,ringN); float t=-dot(vP-center,ringN)/d; if(t>0.){ float r=length(vP+L*t-center); float u=(r-ringR.x)/(ringR.y-ringR.x);
     if(u>0.&&u<1.) sh=1.-.72*texture2D(ringMap,vec2(u,.5)).a; } }
-  vec3 o=c*(ambient+lit*sh*1.06);
+  vec3 o=c*(ambient+lit*sh*(1.06-ambient*.85));
   if(isEarth>.5) o+=texture2D(nightMap,vUv).rgb*vec3(1.35,1.15,.85)*(1.-smoothstep(-.16,.06,n0))*(1.-cl*.75);
   float fr=pow(1.-max(dot(N0,V),0.),3.2);
   o+=atm*fr*smoothstep(-.15,.45,n0)*.85;
@@ -99,7 +99,8 @@ const WORLDS = {
   mercury: { bump: 7, sat: .7 }, venus: { atm: [.95, .78, .45], thick: .05 }, earth: { atm: [.32, .6, 1], thick: .09, tilt: .41, day: .05, front: -80 },
   moon: { bump: 8, sat: .5, front: 0, day: .012 }, mars: { bump: 3.2, atm: [.85, .5, .32], thick: .035, tilt: .44, day: .05, front: -115 }, jupiter: { tilt: .055, day: .07, front: -47, atm: [.5, .38, .28], thick: .02 },
   saturn: { tilt: .466, day: .15, atm: [.55, .48, .33], thick: .02, ring: [1.24, 2.27] }, uranus: { tilt: 1.706, day: .09, atm: [.45, .8, .85], thick: .04 },
-  neptune: { tilt: .494, day: .1, atm: [.35, .55, 1], thick: .045 }, pluto: { bump: 4, tilt: .3, day: .03, sat: .85, front: 8 },
+  neptune: { tilt: .494, day: .1, atm: [.35, .55, 1], thick: .045 }, io: { bump: 2.5, day: .03, front: 100 }, europa: { bump: 3, day: .03 }, ganymede: { bump: 4, day: .03 }, titan: { atm: [.95, .6, .22], thick: .1, day: .03 },
+  pluto: { bump: 4, tilt: .3, day: .03, sat: .85, front: 8 },
 };
 
 function makePlanet(id, radius) {
@@ -160,8 +161,8 @@ function makeStar(id, radius, reach = 3.4) {
     uniforms: u, vertexShader: PLANET_VERT,
     fragmentShader: `uniform sampler2D map; uniform vec3 cA,cB,cC; uniform float t,cell,lo,hi; varying vec3 vN,vP; varying vec2 vUv;
       float g(vec2 p){ return texture2D(map,p).r*.35+texture2D(map,p).g*.65; }
-      void main(){ vec2 p=vUv*vec2(2.,1.)*cell; vec2 w=vec2(g(p*1.7+t*.0035),g(p*1.3-t*.003))-.5;
-        float a=g(p+w*.05+vec2(t*.002,0.)),b=g(p*2.3-w*.06-vec2(t*.0026,t*.001)); float k=smoothstep(lo,hi,a*.6+b*.4);
+      float field(vec2 q){ vec2 p=q*vec2(2.,1.)*cell; vec2 w=vec2(g(p*1.7+t*.0035),g(p*1.3-t*.003))-.5; return g(p+w*.05+vec2(t*.002,0.))*.6+g(p*2.3-w*.06-vec2(t*.0026,t*.001))*.4; }
+      void main(){ float k=smoothstep(lo,hi,mix(field(vUv),field(vUv-vec2(1.,0.)),smoothstep(.86,1.,vUv.x))); // blended so the map has no visible edge
         float mu=max(dot(normalize(vN),normalize(cameraPosition-vP)),0.); vec3 c=k<.5?mix(cA,cB,k*2.):mix(cB,cC,k*2.-1.);
         c=mix(c,cC,.22*mu)*mix(.5,1.08,pow(mu,.55)); c+=cB*pow(1.-mu,5.)*.55; gl_FragColor=vec4(c,1.); }`,
   }));

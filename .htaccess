@@ -12,9 +12,11 @@ Options -Indexes
 <IfModule mod_mime.c>
   AddType image/webp .webp
   AddType audio/mpeg .mp3
+  AddType model/gltf-binary .glb
 </IfModule>
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType image/webp "access plus 30 days"
   ExpiresByType audio/mpeg "access plus 30 days"
+  ExpiresByType model/gltf-binary "access plus 30 days"
 </IfModule>

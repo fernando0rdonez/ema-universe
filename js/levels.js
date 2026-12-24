@@ -3,7 +3,7 @@
 
 class Level {
   constructor(id, { home, min, max, phi, theta, tall = false }) {
-    this.id = id; this.index = LEVELS.findIndex(l => l.id === id); this.scene = new THREE.Scene();
+    this.id = id; this.info = LEVELS.find(l => l.id === id); this.index = LADDER.findIndex(l => l.id === id); this.center = new THREE.Vector3(); this.sun = ORIGIN; this.scene = new THREE.Scene();
     Object.assign(this, { home, min, max, phi, theta, tall }); this.items = []; this.byId = {}; this.ticks = [];
   }
   // r: visual radius used for framing, picking and labels.
@@ -14,7 +14,7 @@ class Level {
     this.items.push(it); this.byId[id] = it; return it;
   }
   tick(fn) { this.ticks.push(fn); }
-  update(t, dt, cam) { for (const f of this.ticks) f(t, dt, cam); for (const it of this.items) if (it.body.update) it.body.update(t, ORIGIN, cam); }
+  update(t, dt, cam) { for (const f of this.ticks) f(t, dt, cam); for (const it of this.items) if (it.body.update) it.body.update(t, this.sun, cam); }
 }
 const ORIGIN = new THREE.Vector3(0, 0, 0);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,6 +34,22 @@ function buildSolar() {
   }
   const moon = L.add('moon', makePlanet('moon', .27), .27, null, { minPx: 3.4, cap: .9, core: .27, sunSide: true, focusPhi: 1.45 });
   moon.place = t => { const a = 2.2 - (calm ? 0 : t * .03), d = 2.6 * L.byId.earth.boost; moon.pos.copy(L.byId.earth.pos).add(new THREE.Vector3(Math.cos(a) * d, .22 * d * Math.sin(a), Math.sin(a) * d)); };
+
+  // Moons of Jupiter and Saturn. Their paths grow with the planet, which is drawn larger from far away.
+  for (const [id, r, host, d, a0, w, up] of [['io', .3, 'jupiter', 5.3, 1.2, .02, .1], ['europa', .27, 'jupiter', 6.9, 3.4, .013, -.08], ['ganymede', .42, 'jupiter', 8.9, 5.3, .009, .12], ['titan', .42, 'saturn', 9.4, 2.4, .008, .3]]) {
+    const it = L.add(id, makePlanet(id, r), r, null, { minPx: 2.6, cap: .7, core: r, sunSide: true, focusPhi: 1.42, nearTo: 40 });
+    it.place = t => { const h = L.byId[host], a = a0 - (calm ? 0 : t * w), k = d * h.boost; it.pos.set(h.pos.x + Math.cos(a) * k, k * up * Math.sin(a), h.pos.z + Math.sin(a) * k); };
+  }
+  const craft = (id, size, opts, place, tall) => { const m = makeModel(id, size, { lift: -size * tall / 2, later: true, shine: 45, spec: 0x777777, ...opts }), glint = makeGlow(size * .5, [.75, .85, 1], .8, 5), g = new THREE.Group(); let turn0 = 0, now = 0; g.add(m.node, glint); const it = L.add(id, { node: g, sharpen: m.sharpen, face(a) { turn0 = a + (opts.pose || 0) - now; }, update(t, _s, cam) { glint.quaternion.copy(cam.quaternion).premultiply(g.quaternion.clone().invert()); glint.visible = cam.position.distanceTo(it.pos) > size * 9; if (!glint.visible) m.sharpen(); now = t * .04; g.rotation.y = turn0 + now; } }, size * .5, null, { sunSide: true, side: .6, focusPhi: 1.2, fill: .86, nearTo: opts.nearTo }); it.place = t => place(it, t); return it; };
+  craft('iss', .3, { nearTo: 14, pose: 1.05 }, (it, t) => { const e = L.byId.earth, a = 4.2 + (calm ? 0 : t * .045), d = 1.5 * e.boost; it.pos.set(e.pos.x + Math.cos(a) * d, .5 * d * Math.sin(a + 1), e.pos.z + Math.sin(a) * d); }, 1);
+  craft('webbscope', .55, { nearTo: 26, pose: .35, spec: 0xffd890, shine: 70 }, it => { const e = L.byId.earth, d = 5.4 * e.boost, l = e.pos.length(); it.pos.set(e.pos.x * (1 + d / l), .9 * e.boost, e.pos.z * (1 + d / l)); }, .54);
+  craft('voyager', 1.5, { pose: 2.2 }, it => it.pos.set(Math.cos(2.95) * 122, 14, Math.sin(2.95) * 122), .62);
+  // Landing sites sit at their true latitude and longitude and only show when the child is close.
+  for (const [id, host, lat, lon, label] of [['apollo', 'moon', .67, 23.5, 'Aterrizar: Apolo 11'], ['marsbase', 'mars', 18.4, 77.5, 'Aterrizar: robots']]) {
+    const h = L.byId[host], dot = makeGlow(1, [1, .55, .42], 2.2, 3.2), th = (90 + lon) * Math.PI / 180, la = lat * Math.PI / 180, dir = new THREE.Vector3(Math.cos(la) * Math.sin(th), Math.sin(la), Math.cos(la) * Math.cos(th)).multiplyScalar(1.01);
+    const it = L.add('gate_' + id, { node: dot, update(t, _s, cam) { dot.quaternion.copy(cam.quaternion); dot.scale.setScalar(h.core * (.13 + .03 * Math.sin(t * 4))); } }, .05, null, { gate: id, label, hostItem: h });
+    it.place = () => { h.body.ball.updateWorldMatrix(true, false); it.pos.copy(dir).applyMatrix4(h.body.ball.matrixWorld); it.facing = L.eye ? it.pos.clone().sub(h.pos).dot(L.eye.clone().sub(it.pos)) > 0 : true; dot.visible = it.facing; };
+  }
 
   // Asteroid belt: distant dust plus real rocks where the child lands.
   const r = seeded(21), n = LOW_POWER ? 1300 : 3200, P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n);
@@ -68,6 +84,7 @@ function buildSolar() {
   halley.place = t => { const E = 1.55 + (calm ? 0 : t * .0016), along = A * (e + Math.cos(E)); halley.pos.set(along * Math.cos(tilt), along * Math.sin(tilt), A * B * Math.sin(E)).applyAxisAngle(upAxis, turn); };
 
   L.tick((t, dt, cam) => {
+    L.eye = cam.position;
     for (const it of L.items) {
       if (it.place) { it.place(t); it.node.position.copy(it.pos); }
       if (it.minPx && it.id !== 'halley') { const need = it.minPx * cam.position.distanceTo(it.pos) / cam.pxPerUnit / (it.core || it.r); it.boost = clamp(need, 1, (it.cap || it.r) / (it.core || it.r)); it.node.scale.setScalar((it.core || it.r) * it.boost); if (it.body.u && it.body.u.ambient) it.body.u.ambient.value = mix(.05, .85, smooth(10, 28, cam.position.distanceTo(it.pos) / it.r)); }
@@ -90,6 +107,14 @@ function buildStars() {
   L.add('orion', makePhoto('orion', 15, { count: 7000, depth: .3, seed: 2 }), 13, [12, 50, -34], { photo: true, fill: .95 });
   L.add('pillars', makePhoto('pillars', 12, { count: 5000, depth: .2, seed: 3 }), 11, [-46, 2, 10], { photo: true, fill: .95 });
   L.add('helix', makePhoto('helix', 9, { count: 4500, depth: .3, seed: 6 }), 7, [22, -40, 18], { photo: true, fill: .92 });
+
+  L.add('horsehead', makePhoto('horsehead', 11, { count: 4500, depth: .3, seed: 41 }), 9, [-58, 22, 2], { photo: true, fill: .95 });
+  L.add('cliffs', makePhoto('cliffs', 16, { count: 7000, depth: .22, seed: 42 }), 13, [36, -36, -22], { photo: true, fill: 1.05 });
+  L.add('butterfly', makePhoto('butterfly', 9, { count: 4500, depth: .3, seed: 43 }), 8, [-10, 40, 14], { photo: true, fill: .92 });
+  L.add('catseye', makePhoto('catseye', 8, { count: 4000, depth: .35, seed: 44 }), 6, [50, 30, 10], { photo: true, fill: .92 });
+  L.add('ring', makePhoto('ringneb', 8, { count: 4000, depth: .3, seed: 45 }), 6, [-50, -24, 4], { photo: true, fill: .92 });
+  L.add('bubble', makePhoto('bubble', 11, { count: 4500, depth: .32, seed: 46 }), 9, [38, 52, -14], { photo: true, fill: .92 });
+  L.add('etacar', makePhoto('etacar', 9, { count: 5000, depth: .34, seed: 47 }), 7.6, [2, -56, -10], { photo: true, fill: .92 });
 
   // Crab nebula with its pulsar: a tiny star whose two beams sweep like a lighthouse.
   const crab = makePhoto('crab', 9, { count: 6500, depth: .42, seed: 7 }), pulsar = new THREE.Group(), core = makeStar('sirius', .16, 7);
@@ -141,6 +166,11 @@ function buildGalaxies() {
   L.add('sombrero', makePhoto('sombrero', 13, { count: 5000, depth: .14, seed: 18 }), 11, [30, 4, -8], { photo: true, fill: 1.05 });
   L.add('centaurus', makePhoto('centaurus', 12, { count: 5000, depth: .2, seed: 19 }), 7.5, [-23, -37, -8], { photo: true, fill: .95 });
   L.add('cartwheel', makePhoto('cartwheel', 13, { count: 7000, depth: .12, seed: 20 }), 11, [22, -39, -4], { photo: true, fill: .98 });
+  L.add('pinwheel', makePhoto('pinwheel', 13, { count: 7000, depth: .08, seed: 51 }), 11, [-46, 6, -10], { photo: true, fill: 1 });
+  L.add('barred', makePhoto('barred', 13, { count: 6000, depth: .09, seed: 52 }), 11.5, [52, 20, -4], { photo: true, fill: 1.02 });
+  L.add('antennae', makePhoto('antennae', 11, { count: 6000, depth: .18, seed: 53 }), 10, [-2, -52, -12], { photo: true, fill: .95 });
+  L.add('quintet', makePhoto('quintet', 13, { count: 5000, depth: .25, seed: 54 }), 11, [-34, 54, -18], { photo: true, fill: 1 });
+  L.add('tadpole', makePhoto('tadpole', 13, { count: 5000, depth: .14, seed: 55 }), 11, [50, -20, 0], { photo: true, fill: 1 });
   const g = new THREE.Group(), hole = makeBlackHole('m87', .8, .6), halo = makeGlow(17, [1, .78, .46], .62, 4.2), jet = makeJet(15, 1.1, [.55, .68, 1], false, { from: 1.2 }); hole.frame.add(jet.node); g.add(halo, hole.node);
   L.add('m87', { node: g, sharpen() {}, update(t, s, cam) { hole.update(t, s, cam); jet.update(t, cam); halo.quaternion.copy(cam.quaternion); } }, 6.2, [-2, 56, -34], { hole: true, fill: .82, minD: 1.6, focusPhi: 1.36 });
   L.exitAt = 'gate_milky';
@@ -170,6 +200,7 @@ function buildUniverse() {
   L.add('gate_galaxies', { node: makeGlow(3.4, [.6, .8, 1], 1.5, 3.6), update(t, _s, cam) { this.node.quaternion.copy(cam.quaternion); this.node.scale.setScalar(3.4 + .5 * Math.sin(t * 2.4)); } }, 3, here.toArray(), { gate: 'galaxies', label: 'Aquí estamos' });
   L.add('web', { node: new THREE.Group() }, 17, pick(-34, 18, 22), { fill: .95, loose: true });
   L.add('deepfield', makePhoto('deepfield', 13, { count: 5000, depth: .34, seed: 23 }), 11.5, [32, 36, 12], { photo: true, fill: 1 });
+  L.add('einstein', makePhoto('einstein', 11, { count: 1500, depth: .3, seed: 24 }), 5.5, [-44, -14, 26], { photo: true, fill: .9 });
   const g = new THREE.Group(), hole = makeBlackHole('ton618', 1, .5), halo = makeGlow(26, [.8, .88, 1], .95, 5.2), jet = makeJet(22, 1.5, [.6, .75, 1], true, { from: 1.2 }); hole.frame.add(jet.node); g.add(halo, hole.node);
   L.add('ton618', { node: g, sharpen() {}, update(t, s, cam) { hole.update(t, s, cam); jet.update(t, cam); halo.quaternion.copy(cam.quaternion); } }, 8, [40, -30, -16], { hole: true, fill: .84, minD: 1.55, focusPhi: 1.34 });
   // MoM-z14 is only a small warm smudge in the Webb image, so it is drawn as one.
