@@ -221,7 +221,7 @@ function hint(speak = true) {
 const thumb = id => { const n = ORDER.indexOf(id); return `style="background-position:${(n % 8) / 7 * 100}% ${(n / 8 | 0) / (Math.ceil(ORDER.length / 8) - 1) * 100}%"`; };
 function openHub() {
   $('trips').innerHTML = TRIPS.map(t => `<button class="trip${badges.has(t.id) ? ' won' : ''}" data-id="${t.id}"><i ${thumb(t.stops[t.stops.length > 5 ? 2 : 0])}></i><span>${t.name}<small>${badges.has(t.id) ? 'Insignia ganada' : `${t.stops.length} paradas`}</small></span>${icon('star')}</button>`).join('');
-  $('hubScore').textContent = score; openSheet('hub', $('playRiddles')); Sound.say('robi_hello');
+  $('hubScore').textContent = score; openSheet('hub', $('playRiddles')); Sound.say('missions_hello');
 }
 $('trips').addEventListener('click', e => { const b = e.target.closest('.trip'); if (b) { closeSheets(); startTrip(b.dataset.id); } });
 

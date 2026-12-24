@@ -47,4 +47,4 @@ Distances between objects are shortened on purpose: at real scale the screen wou
 
 ## Credits
 
-Planet maps and sky by Solar System Scope (CC BY 4.0). Photos by NASA, ESA, CSA and ESO. Spacecraft models by NASA. Main voice generated with ElevenLabs; the robot voice was made with Piper (es_MX-claude-high). The full list is in `js/data.js` and on the credits screen inside the album.
+Planet maps and sky by Solar System Scope (CC BY 4.0). Photos by NASA, ESA, CSA and ESO. Spacecraft models by NASA. Main voice generated with ElevenLabs; the mission voice was made with Kokoro-82M (Dora). Every line is recorded in advance. The full list is in `js/data.js` and on the credits screen inside the album.

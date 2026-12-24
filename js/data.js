@@ -101,7 +101,7 @@ const LINES = {
   complete: "¡Lo lograste! ¡Descubriste todo el universo!",
   compare: "¡Vamos a comparar tamaños! Toca la flecha para ver uno más grande.",
   biggest: "¡Este es el más grande de todos!",
-  robi_hello: "¡Hola! Soy Robi, tu robot explorador. Elige una misión.",
+  missions_hello: "¡Hola, explorador! Elige una misión.",
   next_stop: "Siguiente parada.",
   badge: "¡Lo lograste! ¡Ganaste una insignia!",
   quiz_ask: "¿Cuál es más grande?",
@@ -264,6 +264,6 @@ const CREDITS = [
   ['Antenas, Barrada, Molinete, Renacuajo, Anillo de Einstein', 'NASA, ESA, Hubble (CC BY 4.0)'],
   ['Acantilados Cósmicos, Quinteto de Stephan', 'NASA, ESA, CSA, STScI'],
   ['Voz', 'Betty, generada con ElevenLabs (elevenlabs.io)'],
-  ['Voz de Robi', 'Piper, voz es_MX Claude (Apache 2.0)'],
+  ['Voz de las misiones', 'Kokoro-82M, voz Dora (Apache 2.0)'],
   ['Motor 3D', 'three.js (licencia MIT)'],
 ];
