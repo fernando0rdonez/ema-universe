@@ -45,10 +45,11 @@ function buildSolar() {
   craft('webbscope', .55, { nearTo: 26, pose: .35, spec: 0xffd890, shine: 70 }, it => { const e = L.byId.earth, d = 5.4 * e.boost, l = e.pos.length(); it.pos.set(e.pos.x * (1 + d / l), .9 * e.boost, e.pos.z * (1 + d / l)); }, .54);
   craft('voyager', 1.5, { pose: 2.2 }, it => it.pos.set(Math.cos(2.95) * 122, 14, Math.sin(2.95) * 122), .62);
   // Landing sites sit at their true latitude and longitude and only show when the child is close.
-  for (const [id, host, lat, lon, label] of [['apollo', 'moon', .67, 23.5, 'Aterrizar: Apolo 11'], ['marsbase', 'mars', 18.4, 77.5, 'Aterrizar: robots']]) {
+  for (const [id, host, lat, lon, label, hidden] of [['apollo', 'moon', .67, 23.5, '', true], ['marsbase', 'mars', 18.4, 77.5, '', true], ...Object.entries(PLACES).map(([id, p]) => [id, p.host, p.lat, p.lon, OBJECTS[id].name])]) {
     const h = L.byId[host], dot = makeGlow(1, [1, .55, .42], 2.2, 3.2), th = (90 + lon) * Math.PI / 180, la = lat * Math.PI / 180, dir = new THREE.Vector3(Math.cos(la) * Math.sin(th), Math.sin(la), Math.cos(la) * Math.cos(th)).multiplyScalar(1.01);
-    const it = L.add('gate_' + id, { node: dot, update(t, _s, cam) { dot.quaternion.copy(cam.quaternion); dot.scale.setScalar(h.core * (.13 + .03 * Math.sin(t * 4))); } }, .05, null, { gate: id, label, hostItem: h });
-    it.place = () => { h.body.ball.updateWorldMatrix(true, false); it.pos.copy(dir).applyMatrix4(h.body.ball.matrixWorld); it.facing = L.eye ? it.pos.clone().sub(h.pos).dot(L.eye.clone().sub(it.pos)) > 0 : true; dot.visible = it.facing; };
+    const it = L.add('gate_' + id, { node: dot, update(t, _s, cam) { dot.quaternion.copy(cam.quaternion); dot.scale.setScalar(h.core * (hidden ? 0 : it.hint || L.pin === it ? .17 + .04 * Math.sin(t * 5) : .08) * h.boost * Math.min(1, cam.position.distanceTo(it.pos) / h.core)); } }, .05, null, { gate: id, label, hostItem: h, hidden, lat, lon });
+    it.place = () => { h.body.ball.updateWorldMatrix(true, false); it.pos.copy(dir).applyMatrix4(h.body.ball.matrixWorld); it.facing = L.eye ? it.pos.clone().sub(h.pos).dot(L.eye.clone().sub(it.pos)) > 0 : true; dot.visible = it.facing && !hidden && h.boost < 1.6; };
+    if (!hidden) (h.pins = h.pins || []).push(it);
   }
 
   // Asteroid belt: distant dust plus real rocks where the child lands.

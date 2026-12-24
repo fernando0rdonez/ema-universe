@@ -103,6 +103,7 @@ const WORLDS = {
   pluto: { bump: 4, tilt: .3, day: .03, sat: .85, front: 8 },
 };
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0), Z_AXIS = new THREE.Vector3(0, 0, 1);
 function makePlanet(id, radius) {
   const w = WORLDS[id], g = new THREE.Group(), axis = new THREE.Group();
   const u = {
@@ -130,14 +131,17 @@ function makePlanet(id, radius) {
   }
   Tex.into(u.map, id + '_lo');
   if (id === 'earth') { Tex.into(u.nightMap, 'earth_night_lo'); Tex.into(u.cloudMap, 'earth_clouds_lo'); }
-  const up = new THREE.Vector3(); let spin = 0, clock = 0;
+  const up = new THREE.Vector3(); let spin = 0, clock = 0, want = null; const turn = v => ((v + Math.PI) % TAU + TAU) % TAU - Math.PI;
   return {
     node: g, ball, u,
     // Turn the best known side (Ecuador, the Red Spot, Pluto's heart...) towards the arriving camera.
-    face(theta, delay = 1.9) { if (w.front !== undefined) spin = theta - (90 + w.front) * Math.PI / 180 - (clock + delay) * (w.day ?? .05); },
+    face(theta, delay = 1.9) { want = null; if (w.front !== undefined) spin = theta - (90 + w.front) * Math.PI / 180 - (clock + delay) * (w.day ?? .05); },
+    // Stop turning, or bring a longitude to the camera like a finger on a globe. Returns where a point of the ground ends up.
+    hold(on) { if (on && want === null) want = ball.rotation.y; if (!on) want = null; },
+    aim(lat, lon, theta, now = false) { want = theta - (90 + lon) * Math.PI / 180; if (now) { ball.rotation.y = want; spin = want - clock * (w.day ?? .05); } const a = lat * Math.PI / 180, b = (90 + lon) * Math.PI / 180, spun = v => v.applyAxisAngle(Y_AXIS, want).applyAxisAngle(Z_AXIS, axis.rotation.z); return { at: spun(new THREE.Vector3(Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b))), north: new THREE.Vector3(0, 1, 0).applyAxisAngle(Z_AXIS, axis.rotation.z) }; },
     sharpen() { Tex.into(u.map, id); if (id === 'earth') { Tex.into(u.nightMap, 'earth_night'); Tex.into(u.cloudMap, 'earth_clouds'); } },
     update(t, sunPos) {
-      clock = t; ball.rotation.y = t * (w.day ?? .05) + spin; u.shift.value = -t * .0012;
+      const day = w.day ?? .05; if (want !== null) { const dt = clamp(t - clock, 0, .1); ball.rotation.y += turn(want - ball.rotation.y) * (1 - Math.exp(-dt * 3.4)); spin = ball.rotation.y - t * day; } else ball.rotation.y = t * day + spin; clock = t; u.shift.value = -t * .0012;
       g.getWorldPosition(u.center.value); u.sunPos.value.copy(sunPos);
       if (ring) { const s = g.scale.x; ring.material.uniforms.radius.value = s; u.ringR.value.set(w.ring[0] * s, w.ring[1] * s); up.set(0, 1, 0).transformDirection(axis.matrixWorld); u.ringN.value.copy(up); }
     },
