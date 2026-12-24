@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El universo de Ema</title>
+<meta name="claude:search" content="An interactive 3D universe for children, in Spanish. The child pinches or taps to travel from the planets to the stars, the Milky Way, other galaxies and the cosmic web, and a warm voice says the name of everything touched. It uses real NASA, ESA and ESO photos, a light-bending black hole, spoken missions, a size line-up and a discovery album. Works by touch or with a TV remote. Similar to a pocket planetarium or space simulator.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#14110f;--moon:#f7f1e6;--glass:rgba(14,14,20,.8);--line:rgba(255,255,255,.18);--rose:#ff8d7a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000;color:var(--moon);font:400 17px/1.45 Lexend,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+button{font:600 16px/1.15 Lexend,system-ui,sans-serif;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus{outline:none}
+.keys button:focus,button:focus-visible{outline:4px solid var(--rose);outline-offset:3px}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.round{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center}
+.round:active,.pill:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Universo en 3D"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+<symbol id="i-ask" viewBox="0 0 24 24"><path d="M8.300 8.800a3.800 3.800 0 1 1 5.400 3.900c-1.200.6-1.700 1.200-1.700 2.500M12 19v.1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-mission" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5M11 8v6M8 11h6"/></symbol>
+<symbol id="i-size" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.300"/><circle cx="15.500" cy="12.800" r="6.500"/></symbol>
+<symbol id="i-album" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="2"/><path d="M4 17l5-4 3.500 2.500L16 11l4.500 5"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.500h6M10 20.500h4M8.800 14.500a6 6 0 1 1 6.400 0c-.5.4-.7.900-.7 1.500h-5c0-.6-.2-1.100-.7-1.500z"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/></symbol>
+</defs></svg>
+
+<style>
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:14px;padding:9px 13px;border-radius:99px;background:rgba(10,10,16,.62);color:var(--moon);will-change:transform}
+.tag.gate{background:var(--moon);color:var(--ink)}
+.tag.sel{background:var(--rose);color:var(--ink)}
+.tag.seen::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:7px;vertical-align:1px}
+.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(255,141,122,.5)}}
+#top{position:fixed;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;padding:calc(12px + var(--st)) calc(14px + var(--sr)) 0 calc(18px + var(--sl));pointer-events:none}
+#top>*{pointer-events:auto}
+#place{flex:1;font-size:23px;font-weight:800;line-height:1.1;text-shadow:0 1px 8px #000;pointer-events:none}
+</style>
+<div id="tags"></div>
+<header id="top" class="hud" hidden>
+  <h1 id="place">Sistema solar</h1>
+  <button class="round" id="full" aria-label="Pantalla completa"><svg class="i"><use href="#i-full"/></svg></button>
+  <button class="round" id="mute" aria-label="Silenciar"><svg class="i"><use href="#i-sound"/></svg></button>
+</header>
+
+<style>
+#mission{position:fixed;left:calc(14px + var(--sl));right:calc(14px + var(--sr));top:calc(76px + var(--st));display:flex;align-items:center;gap:8px;max-width:620px;margin-inline:auto;padding:9px 9px 9px 18px;border-radius:26px;background:var(--moon);color:var(--ink)}
+#mission div{flex:1}#mission p{font-weight:600;font-size:17px;line-height:1.25}
+#mission .round{width:46px;height:46px;background:rgba(20,17,15,.09);border:0}
+#mission .score{display:flex;align-items:center;gap:3px;font-weight:800;color:#b8402d}
+#mission .score svg{width:20px;height:20px;stroke:none}
+#rail{position:fixed;right:calc(12px + var(--sr));top:50%;transform:translateY(-54%);display:flex;flex-direction:column;align-items:center;gap:8px}
+#rail .big{width:60px;height:60px}
+#dots{display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:5px 0}
+#dots button{width:46px;height:34px;display:grid;place-items:center;border-radius:99px}
+#dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.42)}
+#dots .on i{width:19px;height:19px;background:var(--moon)}
+</style>
+<section id="mission" class="hud" hidden>
+  <div><p id="missionText"></p><span class="score"><svg class="i"><use href="#i-star"/></svg><b id="score">0</b></span></div>
+  <button class="round" id="missionSay" aria-label="Repetir la misión"><svg class="i"><use href="#i-sound"/></svg></button>
+  <button class="round" id="missionHint" aria-label="Pista"><svg class="i"><use href="#i-bulb"/></svg></button>
+  <button class="round" id="missionEnd" aria-label="Salir de la misión"><svg class="i"><use href="#i-close"/></svg></button>
+</section>
+<nav id="rail" class="hud" aria-label="Zoom" hidden>
+  <button class="round big" id="zoomIn" aria-label="Acercar"><svg class="i"><use href="#i-plus"/></svg></button>
+  <div id="dots"></div>
+  <button class="round big" id="zoomOut" aria-label="Alejar"><svg class="i"><use href="#i-minus"/></svg></button>
+</nav>
+
+<style>
+#foot{position:fixed;left:0;right:0;bottom:0;padding:0 calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl));display:flex;flex-direction:column;gap:10px;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.6) 70%)}
+#foot>*{pointer-events:auto}
+#card{display:grid;gap:12px;max-width:560px}
+#card h2{font-size:clamp(28px,8.400vw,44px);font-weight:800;line-height:1.04;text-shadow:0 2px 14px #000;text-wrap:balance}
+#card small{display:block;font-size:15px;color:#d6cdbf;margin-top:3px;text-shadow:0 1px 6px #000}
+#fact{font-size:19px;line-height:1.38;text-shadow:0 1px 8px #000,0 0 3px #000}
+.pair{display:flex;gap:10px}
+.pill{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:0 20px;border-radius:99px;font-size:18px;background:var(--glass);border:1px solid var(--line)}
+.pill.main{background:var(--moon);color:var(--ink);border-color:transparent}
+.pair .pill{flex:1}
+#bar{display:flex;gap:9px}
+#bar button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:18px;background:var(--glass);border:1px solid var(--line);font-size:15px;padding:0 6px}
+#bar button{position:relative}#bar b{position:absolute;right:8px;top:-9px;font-size:13px;font-weight:800;background:var(--moon);color:var(--ink);border-radius:99px;padding:3px 8px}
+#legend{display:none;gap:22px;font-size:17px;color:#e8e0d2;text-shadow:0 1px 6px #000}
+.keys #legend{display:flex}
+#legend b{display:inline-block;min-width:34px;text-align:center;background:var(--moon);color:var(--ink);border-radius:8px;padding:1px 8px;margin-right:7px;font-weight:800}
+#toast{position:fixed;left:50%;top:calc(82px + var(--st));transform:translateX(-50%);background:var(--rose);color:var(--ink);font-weight:600;padding:11px 20px;border-radius:99px;white-space:nowrap;animation:drop .35s ease-out}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-14px)}}
+@media (orientation:portrait){#rail{top:calc(172px + var(--st));transform:none}#card>div:first-child,#fact{max-width:calc(100% - 68px)}}
+@media (orientation:landscape){
+  #foot{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;padding-right:calc(96px + var(--sr))}
+  #card{flex:1;max-width:min(560px,46vw)}#card h2{font-size:clamp(26px,4.200vw,58px)}
+  #bar{margin-left:auto}#bar button{min-width:104px;padding:0 16px}
+  #legend{position:fixed;left:calc(18px + var(--sl));top:64px}
+}
+@media (max-height:460px){#dots button{height:26px}#rail .big{width:50px;height:50px}#rail{gap:5px}#card{gap:8px}.pill{min-height:46px}#mission{top:calc(10px + var(--st));max-width:min(56vw,620px)}#fact{font-size:16px}}
+@media (min-width:1100px) and (min-height:600px){html,body{font-size:20px}#bar button{min-height:66px;font-size:19px;min-width:150px}.tag{font-size:18px}#place{font-size:34px}#fact{font-size:24px}.pill{min-height:68px;font-size:22px}#mission p{font-size:23px}#card small{font-size:21px}#legend{font-size:20px;top:82px}#cmpHead p{font-size:26px}.ctag{font-size:21px}#cmpNav small{font-size:18px;max-width:160px}}
+</style>
+<footer id="foot" class="hud" hidden>
+  <section id="card" hidden>
+    <div><h2 id="name"></h2><small id="kind"></small></div>
+    <p id="fact" hidden></p>
+    <div class="pair">
+      <button class="pill main" id="sayName"><svg class="i"><use href="#i-sound"/></svg>Escuchar</button>
+      <button class="pill" id="sayFact"><svg class="i"><use href="#i-ask"/></svg>¿Qué es?</button>
+    </div>
+  </section>
+  <nav id="bar">
+    <button id="goMission"><svg class="i"><use href="#i-mission"/></svg>Misión</button>
+    <button id="goCompare"><svg class="i"><use href="#i-size"/></svg>Tamaños</button>
+    <button id="goAlbum"><svg class="i"><use href="#i-album"/></svg>Álbum <b id="count"></b></button>
+  </nav>
+  <div id="legend"><span><b>◀ ▶</b>elegir</span><span><b>OK</b>acercar</span><span><b>▲</b>alejar</span><span><b>▼</b>botones</span></div>
+</footer>
+<div id="toast" hidden></div>
+
+<style>
+#compare{position:fixed;inset:0;pointer-events:none}
+#compare>*{pointer-events:auto}
+#cmpClose{position:absolute;right:calc(14px + var(--sr));top:calc(12px + var(--st))}
+#cmpHead{position:absolute;left:calc(18px + var(--sl));right:calc(80px + var(--sr));top:calc(16px + var(--st));pointer-events:none}
+#cmpHead h2{font-size:clamp(28px,8vw,56px);font-weight:800;line-height:1.04}
+#cmpHead p{font-size:18px;margin-top:5px;color:#e8e0d2}
+#cmpNav{position:absolute;left:0;right:0;bottom:calc(18px + var(--sb));display:flex;justify-content:center;align-items:center;gap:22px}
+#cmpNav .round{width:78px;height:78px}#cmpNav .round.go{background:var(--moon);color:var(--ink)}
+#cmpNav .round[disabled]{opacity:.3}
+#cmpNav svg{width:36px;height:36px}
+#cmpNav small{font-size:14px;color:#cfc6b8;text-align:center;line-height:1.3;max-width:120px}
+.ctag{position:absolute;left:0;top:0;font-weight:600;font-size:15px;white-space:nowrap;color:#e8e0d2;pointer-events:none!important}
+.sheet{position:fixed;inset:0;background:#0b0a0f;overflow-y:auto;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(40px + var(--sb)) calc(16px + var(--sl));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet header{display:flex;align-items:center;gap:12px;max-width:1080px;margin:0 auto 6px}
+.sheet header h2{flex:1;font-size:30px;font-weight:800}
+.sheet section{max-width:1080px;margin:0 auto}
+.sheet h3{font-size:18px;font-weight:600;margin:22px 0 10px;color:#d6cdbf}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px}
+.pic{display:block;text-align:center;font-size:13px;line-height:1.25}
+.pic i{display:block;aspect-ratio:1;border-radius:20px;background:#000 url(tex/thumbs.webp);background-size:800% 500%;margin-bottom:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.pic.off i{background:#1b1920;display:grid;place-items:center;font:800 34px/1 Lexend,sans-serif;font-style:normal;color:#544e5c}
+.pic.off i::after{content:"?"}
+.pic.off{color:#8d8595}
+.more{margin:30px auto 0;display:block;color:#d6cdbf;text-decoration:underline;min-height:44px}
+#credits dl{margin:14px 0;font-size:16px}#credits dt{font-weight:600;margin-top:12px}#credits dd{margin:0;color:#cfc6b8;overflow-wrap:anywhere}
+@media (min-width:1100px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pic{font-size:17px}}
+</style>
+<section id="compare" class="hud" hidden>
+  <div id="cmpHead"><h2 id="cmpName"></h2><p id="cmpText"></p></div>
+  <button class="round" id="cmpClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button>
+  <span class="ctag" id="ctagA"></span><span class="ctag" id="ctagB"></span>
+  <div id="cmpNav"><button class="round" id="cmpPrev" aria-label="Uno más pequeño"><svg class="i"><use href="#i-left"/></svg></button><small>Medidas aproximadas</small><button class="round go" id="cmpNext" aria-label="Uno más grande"><svg class="i"><use href="#i-right"/></svg></button></div>
+</section>
+<section id="album" class="sheet hud" hidden>
+  <header><h2>Mi álbum</h2><button class="round" id="albumClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <section id="albumBody"></section>
+  <button class="more" id="openCredits">Fotos, mapas y voz: créditos</button>
+</section>
+<section id="credits" class="sheet hud" hidden>
+  <header><h2>Créditos</h2><button class="round" id="creditsClose" aria-label="Cerrar"><svg class="i"><use href="#i-close"/></svg></button></header>
+  <section><p>Las fotos se recortaron y se les oscureció el borde para que floten en 3D. Las distancias están acortadas: a escala real, casi todo sería espacio vacío.</p><dl id="creditList"></dl></section>
+</section>
+
+<style>
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(9vh + var(--st)) 24px calc(30px + var(--sb));text-align:center}
+#start h1{font-size:clamp(46px,14vw,104px);font-weight:800;line-height:.98;text-shadow:0 2px 30px #000;text-wrap:balance}
+#start button{margin-top:auto;min-height:76px;padding:0 46px;border-radius:99px;background:var(--moon);color:var(--ink);font-size:27px;font-weight:800;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#start button[disabled]{background:rgba(247,241,230,.3);color:var(--moon)}
+#burst{position:fixed;left:50%;top:42%;pointer-events:none}
+#burst i{position:absolute;width:26px;height:26px;margin:-13px;color:var(--c);animation:fly 1.300s cubic-bezier(.1,.7,.3,1) forwards}
+#burst svg{width:100%;height:100%;stroke:none}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.2);opacity:0}}
+</style>
+<section id="start" class="hud"><h1>El universo de&nbsp;Ema</h1><button id="go" disabled>Cargando…</button></section>
+<div id="burst"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/voice.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/objects.js?v=2"></script>
+<script src="js/levels.js?v=2"></script>
+<script src="js/compare.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+</body>
+</html>
